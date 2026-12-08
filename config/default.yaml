@@ -1,0 +1,105 @@
+# Параметры пайплайна. Данные человека (видео, мерки) лежат в subjects/<id>/subject.yaml.
+models:
+  smplx: models/SMPLX_NEUTRAL_2020.npz
+  matting: models/birefnet.onnx
+  pose: models/pose.task      # MediaPipe PoseLandmarker (lite); можно заменить на heavy
+  face: models/face.task      # MediaPipe FaceLandmarker
+
+prepare:
+  body_frames: 36          # кадров на один обход тела
+  body_holdout_every: 5    # каждый 5-й кадр только для проверки, в подгонку не идёт
+  head_frames: 48
+  head_holdout_every: 6
+  check_frames: 30         # кадры другой съёмки, целиком проверочные
+
+camera:
+  focal_px: 1075           # для кадра 720x1280; при другом размере масштабируется по высоте
+  optimize_focal: true
+  ref_height: 1280         # высота кадра, для которой задан focal_px
+
+fit:
+  num_betas: 40            # число компонент формы SMPL-X
+  symmetric: true          # тело и голова зеркально-симметричны (левая половина = правая); false — как на видео
+  init_arm_down_deg: 50    # начальная поза: руки опущены от горизонтали на столько градусов
+  export_arm_down_deg: 50  # поза итогового аватара (A-поза) и поза, в которой снимаются мерки
+  export_leg_out_deg: 6
+  export_pose_search:      # поза экспорта выбирается первой из списка без самопересечений в подмышках / в шаге
+    arm_down_deg: [50, 45, 40, 35, 30]
+    leg_out_deg: [6, 8, 10, 12]
+  offset_smooth_iters: 8   # сглаживание рельефа: больше — крупнее детали
+  offset_lr: 0.0015
+  thigh_gap_m: 0.004
+  offset_max_m: 0.03       # предел рельефа поверх шаблона, м
+  cov_max_px: 80
+  iters: {keypoints: 250, silhouette: 500, tape: 300, offsets: 500}
+  weights: {kp: 1.0, sil: 1.0, in: 1.0, rim: 1.0, cov: 1.0, tape: 2000.0, beta: 0.3, pose: 0.5, focal: 50.0, camsm: 5.0}
+  tape_boost: 10.0         # усиление целевых обхватов после включения мерок
+  offset_weights: {off: 0.5, offlap: 2.0, thigh: 5.0}
+  snap_rounds: 6           # финальная доводка до целевых обхватов
+  snap_iters: 60
+  snap_tol_cm: 0.15
+  holdout_iters: 150       # привязка камер проверочных кадров (форма и поза заморожены)
+  method: tape_relief      # вариант для обычного запуска; auto — сравнить все и выбрать
+
+# Варианты подгонки, которые сравниваются на одной съёмке (python run_avatar.py --compare).
+variants:
+  tape_only:
+    title: "Только мерки (без видео)"
+    video: false
+    tape: true
+    num_betas: 10
+  silhouette:
+    title: "Силуэты и точки, без целевых обхватов"
+    video: true
+    tape: false
+  tape_shape:
+    title: "Силуэты + целевые обхваты, пространство форм SMPL-X"
+    video: true
+    tape: true
+  tape_relief:
+    title: "Силуэты + целевые обхваты + индивидуальный рельеф"
+    video: true
+    tape: true
+    offsets: true
+
+select:
+  target_tol_cm: 0.5       # вариант допускается, если все цели попали в этот допуск
+  tie_fraction: 0.05       # если ошибка контура отличается меньше чем на 5 %, берётся более быстрый
+
+head:
+  iters: {keypoints: 200, silhouette: 200, shape: 300, offsets: 150}
+  shape_dirs: 60             # сколько направлений формы шаблона используется для лица и головы
+  weights: {face: 3.0, expr: 2.0, id: 6.0, pose: 0.3, kp: 0.5, camrotsm: 300.0}
+  fit_overrides: {init_arm_down_deg: 70, cov_max_px: 25}
+  silhouette_below_chin: 0.9 # силуэт крупного плана учитывается до этой доли высоты головы ниже подбородка
+  offset_weights: {off: 1.0, offlap: 4.0}
+  offset_smooth_iters: 6
+  offset_lr: 0.0005
+  offset_max_m: 0.004        # свободный рельеф лица поверх формы шаблона не больше 4 мм
+  hair_voxel_m: 0.003
+  hair_min_iou: 0.80
+  hair_miss_share: 0.2       # первая грубая оценка волос: доля кадров, в которых точка может выпасть из силуэта
+  hair_register_rounds: 2    # сколько раз камеры кадров без лица уточняются по голове с волосами (0 — не уточнять)
+  hair_hull_tol_mm: 4.0      # итоговые волосы: насколько точка может выйти за силуэт человека на кадре (мм)
+  hair_hull_max_out: 1       # ... и в скольких кадрах она может выйти дальше (один неудачный кадр не режет причёску)
+  hair_skin_carve: 2         # волосы убираются там, где они закрыли бы кожу, видимую хотя бы на стольких кадрах (0 — нет)
+  hair_skin_margin_m: 0.004
+  hair_ear_clear_m: 0.006    # если ухо на кадрах открыто, волосы держатся от него на этом расстоянии
+  hair_ratio: 0.35
+  hair_shell_m: 0.005        # толщина волос над кожей головы там, где объёма причёски не видно
+  hair_smooth_vox: 1.5       # сглаживание поверхности волос (в вокселях)
+  hair_taubin_iters: 20
+  hair_root_m: 0.025         # насколько сетка волос уходит внутрь головы (чтобы кожа не просвечивала)
+  hair_faces: 16000
+
+texture:
+  size: 4096
+  views_per_clip: 14
+  head_scale_in_atlas: 2.0  # голове в развёртке отдаётся в 4 раза больше площади
+  body_sharpness: 6.0       # степень косинуса угла обзора: чем выше, тем сильнее побеждает самый «прямой» кадр
+  head_sharpness: 16.0      # для кадров головы — выше: лицо быстрее размывается при смешивании
+  face_align: true          # каждый кадр лица перед запеканием выравнивается по точкам лица (иначе черты двоятся)
+
+export:
+  unit: cm
+  glb_max_texture: 2048

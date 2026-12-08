@@ -1,0 +1,36 @@
+# Шаблон исходных данных одного человека. Скопируйте в subjects/<id>/subject.yaml и замените значения.
+# Папки subjects/<id>/ в git не попадают: мерки и пути к видео — персональные данные.
+id: example
+sex: female            # female | male
+
+# Мерки ленты, сантиметры (значения ниже — пример, не реальный человек).
+measurements_cm:
+  height: 170
+  bust: 90
+  waist: 70
+  hip: 96
+  # Дополнительные мерки: в подгонке не участвуют, только сверка в отчёте.
+  shoulders: 38
+
+# Мерки, в которые аватар обязан попасть.
+targets: [height, bust, waist, hip]
+
+videos:
+  # Обходы тела в полный рост. Форма тела общая для всех записей, поза — своя на запись.
+  body:
+    - {id: front,  path: "D:/capture/body_front.mp4"}
+    - {id: back,   path: "D:/capture/body_back.mp4"}
+    - {id: side_a, path: "D:/capture/body_side_a.mp4"}
+    - {id: side_b, path: "D:/capture/body_side_b.mp4"}
+  # Крупный план головы 360°.
+  head:
+    - {id: head, path: "D:/capture/head.mp4"}
+  # Другая съёмка того же человека: в подгонке не участвует, только независимая проверка (необязательно).
+  check:
+    - {id: check360, path: "D:/capture/check360.mp4"}
+
+# Предыдущий результат для сравнения (необязательно; сетка в метрах, ось Y вверх).
+# baseline:
+#   name: "предыдущий аватар"
+#   obj: "D:/capture/previous/avatar.obj"
+#   report: "D:/capture/previous/report.json"
