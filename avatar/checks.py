@@ -1,6 +1,6 @@
 """Проверки OBJ-аватара перед импортом в CLO 3D.
 
-    python checks.py avatar.obj --height-cm 167 --unit cm --json report.json
+    python checks.py avatar.obj --height-cm 170 --unit cm --json report.json
 
 Файл перечитывается с диска собственным разборщиком OBJ/MTL (ничего не берётся из памяти
 экспортёра). Ожидаемое соглашение: Y вверх, стопы на Y=0, лицо в +Z, левая сторона = +X.

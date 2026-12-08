@@ -148,5 +148,5 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 ```
 
 ```powershell
-.venv\Scripts\python.exe -X utf8 -m avatar.checks output/p01/avatar.obj --height-cm 167 --unit cm
+.venv\Scripts\python.exe -X utf8 -m avatar.checks output/p01/avatar.obj --height-cm 170 --unit cm
 ```
